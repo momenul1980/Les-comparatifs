@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz: Les Comparatifs</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter font -->
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .container {
+            max-width: 800px;
+        }
+        .correct-answer {
+            background-color: #d1fae5;
+            border-color: #34d399;
+        }
+        .incorrect-answer {
+            background-color: #fee2e2;
+            border-color: #ef4444;
+        }
+        .disabled-button {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <div id="quiz-container" class="container bg-white shadow-xl rounded-xl p-8 md:p-12 space-y-8">
+        <h1 class="text-3xl md:text-4xl font-extrabold text-center text-gray-900">Quiz : Les Comparatifs</h1>
+
+        <!-- Quiz Question and Options -->
+        <div id="question-card" class="bg-gray-50 p-6 rounded-lg shadow-inner space-y-4">
+            <p id="question-text" class="text-xl font-semibold text-gray-800">Chargement de la question...</p>
+            <ul id="answer-options" class="space-y-3">
+                <!-- Answer options will be dynamically inserted here -->
+            </ul>
+        </div>
+
+        <!-- Feedback and Hint Section -->
+        <div id="feedback-section" class="space-y-4">
+            <p id="hint-text" class="text-sm italic text-gray-600 hidden"></p>
+            <p id="rationale-text" class="text-sm text-gray-700 hidden"></p>
+            <p id="correct-text" class="text-sm font-medium hidden"></p>
+        </div>
+
+        <!-- Control Buttons -->
+        <div class="flex justify-between items-center mt-6">
+            <button id="hint-button" class="px-6 py-2 bg-blue-500 text-white font-medium rounded-lg shadow-md hover:bg-blue-600 transition-colors">Indice</button>
+            <button id="next-button" class="px-6 py-2 bg-green-500 text-white font-medium rounded-lg shadow-md hover:bg-green-600 transition-colors disabled-button" disabled>Suivant</button>
+        </div>
+
+        <!-- Score and Final Message -->
+        <div id="results-container" class="hidden text-center space-y-4 mt-8">
+            <p id="final-score" class="text-2xl font-bold text-gray-900"></p>
+            <button id="restart-button" class="px-8 py-3 bg-indigo-600 text-white font-bold rounded-lg shadow-lg hover:bg-indigo-700 transition-colors">Recommencer</button>
+        </div>
+    </div>
+
+    <script>
+        // The quiz data in JSON format
+        const quizData = {
+          "questions": [
+            {
+              "question": "Complétez la phrase : Ma voiture est ______ rapide ______ la tienne.",
+              "hint": "How do you express superiority with an adjective?",
+              "answerOptions": [
+                {
+                  "text": "plus ... que",
+                  "rationale": "This structure correctly compares the adjective 'rapide' to show that one car is faster than the other.",
+                  "isCorrect": true
+                },
+                {
+                  "text": "autant ... que",
+                  "rationale": "This structure is used to express equality, not superiority.",
+                  "isCorrect": false
+                },
+                {
+                  "text": "plus de ... que",
+                  "rationale": "This structure is used for comparing nouns, not adjectives.",
+                  "isCorrect": false
+                },
+                {
+                  "text": "moins ... que",
+                  "rationale": "This expresses that the car is slower, which is a comparison of inferiority.",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "question": "Choisissez la bonne option : Il mange ______ gâteaux ______ moi.",
+              "hint": "Think about how to compare quantities of a noun.",
+              "answerOptions": [
+                {
+                  "text": "aussi",
+                  "rationale": "'Aussi' is used to compare adjectives or adverbs, not the quantity of a noun.",
+                  "isCorrect": false
+                },
+                {
+                  "text": "autant de",
+                  "rationale": "This is the correct structure to express that the quantity of 'gâteaux' (cakes) is equal.",
+                  "isCorrect": true
+                },
+                {
+                  "text": "plus",
+                  "rationale": "When comparing nouns, 'plus' needs to be followed by 'de'.",
+                  "isCorrect": false
+                },
+                {
+                  "text": "autant",
+                  "rationale": "When comparing the quantity of a noun, 'autant' must be followed by 'de'.",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "question": "Complétez la phrase : Sophie travaille ______ son frère.",
+              "hint": "How do you show that two people perform an action to the same extent?",
+              "answerOptions": [
+                {
+                  "text": "autant que",
+                  "rationale": "This structure correctly compares the action of the verb 'travailler' to show equality.",
+                  "isCorrect": true
+                },
+                {
+                  "text": "aussi que",
+                  "rationale": "'Aussi' is used with adjectives and adverbs, not to compare the action of a verb directly.",
+                  "isCorrect": false
+                },
+                {
+                  "text": "autant de que",
+                  "rationale": "The particle 'de' is used when comparing nouns, not verbs.",
+                  "isCorrect": false
+                },
+                {
+                  "text": "plus que",
+                  "rationale": "This would mean Sophie works more than her brother, which is a comparison of superiority.",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "question": "Cette chaise est ______ confortable ______ le canapé.",
+              "hint": "Consider how to express that something is less than something else using an adjective.",
+              "answerOptions": [
+                {
+                  "text": "moins ... que",
+                  "rationale": "This structure is used to form a comparison of inferiority with an adjective.",
+                  "isCorrect": true
+                },
+                {
+                  "text": "moins de ... que",
+                  "rationale": "The particle 'de' is not needed when comparing adjectives.",
+                  "isCorrect": false
+                },
+                {
+                  "text": "autant ... que",
+                  "rationale": "This structure would imply the chair and sofa are equally comfortable.",
+                  "isCorrect": false
+                },
+                {
+                  "text": "pas aussi ... que",
+                  "rationale": "While grammatically similar in meaning, 'moins' is the direct term for 'less'.",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "question": "Je vais au cinéma ______ souvent ______ toi.",
+              "hint": "How do you compare the frequency of an action using an adverb?",
+              "answerOptions": [
+                {
+                  "text": "plus de",
+                  "rationale": "This structure is for comparing nouns, but 'souvent' is an adverb.",
+                  "isCorrect": false
+                },
+                {
+                  "text": "aussi",
+                  "rationale": "This correctly creates a comparison of equality using an adverb.",
+                  "isCorrect": true
+                },
+                {
+                  "text": "autant",
+                  "rationale": "'Autant' is used to compare verbs or nouns, not adverbs.",
+                  "isCorrect": false
+                },
+                {
+                  "text": "moins de",
+                  "rationale": "This structure is for comparing nouns, not adverbs.",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "question": "Il y a ______ soleil à Paris qu'à Nice en été.",
+              "hint": "Think about comparing the amount of an uncountable noun like 'sunshine'.",
+              "answerOptions": [
+                {
+                  "text": "moins de",
+                  "rationale": "This structure correctly expresses a lesser quantity of a noun ('soleil').",
+                  "isCorrect": true
+                },
+                {
+                  "text": "moins",
+                  "rationale": "When comparing a noun, the particle 'de' is necessary after 'moins'.",
+                  "isCorrect": false
+                },
+                {
+                  "text": "aussi",
+                  "rationale": "'Aussi' is used for adjectives and adverbs, not for comparing nouns.",
+                  "isCorrect": false
+                },
+                {
+                  "text": "plus",
+                  "rationale": "This would mean there is more sun, and it would need to be followed by 'de'.",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "question": "Tu parles français ______ bien ______ un natif.",
+              "hint": "How do you express equality with an adverb?",
+              "answerOptions": [
+                {
+                  "text": "autant",
+                  "rationale": "'Autant' compares verbs or nouns, whereas 'bien' is an adverb.",
+                  "isCorrect": false
+                },
+                {
+                  "text": "plus",
+                  "rationale": "This would mean you speak better, not equally as well.",
+                  "isCorrect": false
+                },
+                {
+                  "text": "aussi",
+                  "rationale": "This is the correct adverb to use for making a comparison of equality with another adverb ('bien').",
+                  "isCorrect": true
+                },
+                {
+                  "text": "même",
+                  "rationale": "'Même' means 'same' but is not used in this comparative structure.",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "question": "Elle a ______ amis ______ sa sœur.",
+              "hint": "This sentence compares the number of friends each person has.",
+              "answerOptions": [
+                {
+                  "text": "plus d' ",
+                  "rationale": "This structure correctly compares the quantity of a noun starting with a vowel.",
+                  "isCorrect": true
+                },
+                {
+                  "text": "plus que",
+                  "rationale": "The particle 'de' (or d') is required when comparing the quantity of a noun.",
+                  "isCorrect": false
+                },
+                {
+                  "text": "aussi",
+                  "rationale": "'Aussi' is used to compare adjectives or adverbs, not nouns.",
+                  "isCorrect": false
+                },
+                {
+                  "text": "autant",
+                  "rationale": "To compare a noun, 'autant' must be followed by 'de'.",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "question": "Nous voyageons ______ vous.",
+              "hint": "How do you compare the action of a verb to show inferiority?",
+              "answerOptions": [
+                {
+                  "text": "moins que",
+                  "rationale": "This correctly compares the verb 'voyager' to show that 'we' travel less than 'you'.",
+                  "isCorrect": true
+                },
+                {
+                  "text": "moins de que",
+                  "rationale": "The particle 'de' is not used when making a comparison with a verb.",
+                  "isCorrect": false
+                },
+                {
+                  "text": "aussi peu que",
+                  "rationale": "This phrasing is not standard for this type of comparison.",
+                  "isCorrect": false
+                },
+                {
+                  "text": "pas autant que",
+                  "rationale": "This is a correct way to express the idea, but 'moins que' is the more direct comparative of inferiority.",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "question": "Ce film est ______ intéressant ______ le livre.",
+              "hint": "The goal is to say the film and the book are equally interesting.",
+              "answerOptions": [
+                {
+                  "text": "plus ... que",
+                  "rationale": "This structure expresses superiority, meaning the film is more interesting.",
+                  "isCorrect": false
+                },
+                {
+                  "text": "autant ... que",
+                  "rationale": "This structure is used for comparing verbs or nouns, not adjectives like 'intéressant'.",
+                  "isCorrect": false
+                },
+                {
+                  "text": "moins ... que",
+                  "rationale": "This structure expresses inferiority, meaning the film is less interesting.",
+                  "isCorrect": false
+                },
+                {
+                  "text": "aussi ... que",
+                  "rationale": "This structure is the correct way to form a comparison of equality using an adjective.",
+                  "isCorrect": true
+                }
+              ]
+            }
+          ]
+        };
+
+        const questionTextElement = document.getElementById('question-text');
+        const answerOptionsElement = document.getElementById('answer-options');
+        const hintTextElement = document.getElementById('hint-text');
+        const rationaleTextElement = document.getElementById('rationale-text');
+        const correctTextElement = document.getElementById('correct-text');
+        const nextButton = document.getElementById('next-button');
+        const hintButton = document.getElementById('hint-button');
+        const resultsContainer = document.getElementById('results-container');
+        const finalScoreElement = document.getElementById('final-score');
+        const quizContainer = document.getElementById('quiz-container');
+        const restartButton = document.getElementById('restart-button');
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        // Function to shuffle an array
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function showQuestion() {
+            // Clear previous content
+            answerOptionsElement.innerHTML = '';
+            rationaleTextElement.textContent = '';
+            rationaleTextElement.classList.add('hidden');
+            correctTextElement.classList.add('hidden');
+            hintTextElement.classList.add('hidden');
+            nextButton.classList.add('disabled-button');
+            nextButton.disabled = true;
+            hintButton.disabled = false;
+
+            const currentQuestion = quizData.questions[currentQuestionIndex];
+            questionTextElement.textContent = currentQuestion.question;
+
+            // Shuffle answer options for each question
+            shuffleArray(currentQuestion.answerOptions);
+
+            currentQuestion.answerOptions.forEach(option => {
+                const listItem = document.createElement('li');
+                const button = document.createElement('button');
+                button.textContent = option.text;
+                button.classList.add('w-full', 'px-4', 'py-3', 'text-left', 'bg-white', 'text-gray-800', 'border', 'border-gray-300', 'rounded-lg', 'shadow-sm', 'hover:bg-gray-100', 'transition-colors', 'focus:outline-none', 'focus:ring-2', 'focus:ring-blue-500');
+                
+                button.addEventListener('click', () => {
+                    handleAnswer(button, option);
+                });
+                
+                listItem.appendChild(button);
+                answerOptionsElement.appendChild(listItem);
+            });
+        }
+
+        function handleAnswer(selectedButton, selectedOption) {
+            // Disable all buttons after an answer is selected
+            Array.from(answerOptionsElement.children).forEach(child => {
+                child.querySelector('button').disabled = true;
+                child.querySelector('button').classList.remove('hover:bg-gray-100');
+            });
+
+            // Show rationale and highlight the correct answer
+            const currentQuestion = quizData.questions[currentQuestionIndex];
+            const correctOption = currentQuestion.answerOptions.find(option => option.isCorrect);
+
+            if (selectedOption.isCorrect) {
+                score++;
+                selectedButton.classList.add('correct-answer', 'border-green-500');
+            } else {
+                selectedButton.classList.add('incorrect-answer', 'border-red-500');
+            }
+
+            // Highlight the correct answer regardless of the user's choice
+            Array.from(answerOptionsElement.children).forEach(child => {
+                const button = child.querySelector('button');
+                if (button.textContent === correctOption.text) {
+                    button.classList.add('correct-answer', 'border-green-500');
+                }
+            });
+
+            rationaleTextElement.textContent = `Rationale: ${selectedOption.rationale}`;
+            rationaleTextElement.classList.remove('hidden');
+            correctTextElement.textContent = `The correct answer was: ${correctOption.text}`;
+            correctTextElement.classList.remove('hidden');
+
+            nextButton.classList.remove('disabled-button');
+            nextButton.disabled = false;
+            hintButton.disabled = true;
+        }
+
+        function showResults() {
+            quizContainer.classList.add('hidden');
+            resultsContainer.classList.remove('hidden');
+            finalScoreElement.textContent = `Votre score final est de ${score} sur ${quizData.questions.length}.`;
+        }
+
+        nextButton.addEventListener('click', () => {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.questions.length) {
+                showQuestion();
+            } else {
+                showResults();
+            }
+        });
+
+        hintButton.addEventListener('click', () => {
+            const currentQuestion = quizData.questions[currentQuestionIndex];
+            hintTextElement.textContent = `Indice: ${currentQuestion.hint}`;
+            hintTextElement.classList.remove('hidden');
+        });
+
+        restartButton.addEventListener('click', () => {
+            currentQuestionIndex = 0;
+            score = 0;
+            resultsContainer.classList.add('hidden');
+            quizContainer.classList.remove('hidden');
+            showQuestion();
+        });
+
+        // Initial call to start the quiz
+        window.onload = showQuestion;
+    </script>
+</body>
+</html>
